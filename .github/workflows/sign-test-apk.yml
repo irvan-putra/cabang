@@ -72,8 +72,9 @@ jobs:
           "$bt/aapt2" dump badging "$out" | sed -n "1p;/uses-permission/p;/native-code/p;/application-label:/p" | tee badging.txt
           grep -q "name='com.vanipy.cabang'" badging.txt
           grep -Fq "versionName='${ver}'" badging.txt
-          [ "$(grep -c uses-permission badging.txt)" = 1 ]
+          [ "$(grep -c uses-permission badging.txt)" = 2 ] # INTERNET + REQUEST_INSTALL_PACKAGES (self-update, owner-approved 2026-11-29)
           grep -q "android.permission.INTERNET" badging.txt
+          grep -q "android.permission.REQUEST_INSTALL_PACKAGES" badging.txt
           grep -Fq "native-code: 'arm64-v8a'" badging.txt
           code=$(sed -n "s/^ *versionCode \([0-9][0-9]*\)\$/\1/p" android/app/build.gradle)
           [[ $code =~ ^[1-9][0-9]{0,8}$ ]]
