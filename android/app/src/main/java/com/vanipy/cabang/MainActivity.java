@@ -33,11 +33,6 @@ public class MainActivity extends Activity {
     private String backupCode;   // memory only; dropped when the flow ends or the activity is destroyed
     private static final int MAX_PICK_BYTES = 20 * 1024 * 1024;
 
-    @Override protected void onResume() {
-        super.onResume();
-        UpdatePrompt.check(this); // self-update offer (tindak-style); no-ops when no newer release
-    }
-
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         web = new WebView(this);
