@@ -31,10 +31,12 @@ public class MainActivityTest {
         assertEquals("com.vanipy.cabang", c.getPackageName());
     }
 
+    // The updater's REQUEST_INSTALL_PACKAGES joined INTERNET in 0.3.3
+    // (owner-approved 2026-11-29, review choice B: every gallery app self-updates).
     @Test public void manifestRequestsOnlyInternet() throws Exception {
         android.content.Context c = ApplicationProvider.getApplicationContext();
         PackageInfo p = c.getPackageManager().getPackageInfo(c.getPackageName(), PackageManager.GET_PERMISSIONS);
-        assertArrayEquals(new String[]{"android.permission.INTERNET"}, p.requestedPermissions);
+        assertArrayEquals(new String[]{"android.permission.INTERNET", "android.permission.REQUEST_INSTALL_PACKAGES"}, p.requestedPermissions);
     }
 
     @Test public void webViewIsLockedDown() {
