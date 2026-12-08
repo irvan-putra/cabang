@@ -76,6 +76,7 @@ Planned, not built yet.
 
 - **Reply-threading revisit (planned).** Revisit reply threading against real conversations: what counts as a reply, guess branches, and topic linking. Deferred in early December 2026; due another look in mid-December.
 - **Device and live-account verification, then a first release (planned).** The Android app's identity setup, live core I/O, quoted-reply sending and restart/network behavior are source-complete but unverified on a device or a real account. Run them, then cut a first signed release. Nothing released yet.
+- **Thread-reading pill (idea).** Reading a long thread is a pausable session. While a long thread is open or paused mid-read, show an Android 16 Live Update (promoted ongoing notification): the thread's topic as the status-bar chip, with one action that jumps back to where you stopped. It clears when you leave the thread and never nags about unread threads. Below Android 16 it degrades to the normal ongoing notification. Background: [Continue Reading pill](https://vanipy.com/kaji/continue-reading-pill/). Nothing built.
 
 ---
 
