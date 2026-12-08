@@ -58,6 +58,8 @@ an account without a stable identity stay in memory only.
 
 Build: `sh tools/fetch_core.sh` (downloads the core, checks its sha256 against PyPI), then
 `cd android && gradle assembleDebug`. A debug build is signed with a throwaway key: test only.
+When a first release is cut, updates will be manual: install the latest APK over the existing
+app; there is no in-app updater.
 
 cabang keeps its own accounts directory and does not read another app's data or import its profile.
 When there is no configured account, the app offers a button to create a new cabang identity on
