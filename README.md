@@ -70,6 +70,13 @@ Latest host checks: `node test.mjs` passed; Python unittest ran 10 tests, 0 skip
 
 Not tested on a device or emulator, with a real relay account, or by sending a real message. Account creation, backup of a configured account, and restart/network behavior remain unverified.
 
+## Roadmap
+
+Planned, not built yet.
+
+- **Reply-threading revisit (planned).** Revisit reply threading against real conversations: what counts as a reply, guess branches, and topic linking. Deferred in early December 2026; due another look in mid-December.
+- **Device and live-account verification, then a first release (planned).** The Android app's identity setup, live core I/O, quoted-reply sending and restart/network behavior are source-complete but unverified on a device or a real account. Run them, then cut a first signed release. Nothing released yet.
+
 ---
 
 Built with AI assistance (Instinct and others). Not everything has been reviewed by Irvan.
