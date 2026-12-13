@@ -2,6 +2,8 @@
 
 Threaded (indented, collapsible) view for Delta Chat conversations. Prototype.
 
+The roadmap is the [Roadmap](#roadmap): one line per item, each pointing at its issue.
+
 License: GPL-3.0-only (see `LICENSE`). Third-party components keep their own licenses: see `THIRD_PARTY.md`.
 Status and open items: `STATUS.md`.
 
