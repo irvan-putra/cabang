@@ -51,13 +51,15 @@ this device under the account's identity hash, keyed by each message's portable 
 same identity. Messages without a portable id cannot be linked. Links for imported files or for
 an account without a stable identity stay in memory only.
 
-## Android app (v0.3.0 source checkpoint; not released or device-tested)
+## Android app (v0.3.2 test APK; not a release, not device-tested)
 
 `android/` hosts this view in a WebView and embeds Delta Chat core 2.69.0 through Chaquopy
 (`deltachat-rpc-client==2.69.0` plus the official arm64 `deltachat-rpc-server` from PyPI).
 
 Build: `sh tools/fetch_core.sh` (downloads the core, checks its sha256 against PyPI), then
-`cd android && gradle assembleDebug`. A debug build is signed with a throwaway key: test only.
+`cd android && gradle assembleDebug`. A debug build is signed with a throwaway key: test only. A signed test APK for v0.3.2 is
+attached to the [v0.3.2 pre-release](https://github.com/irvan-putra/cabang/releases/tag/v0.3.2);
+it is a test build published by hand, with no release notes, and it is not a release.
 When a first release is cut, updates will be manual: install the latest APK over the existing
 app; there is no in-app updater.
 
@@ -77,7 +79,7 @@ Not tested on a device or emulator, with a real relay account, or by sending a r
 Planned, not built yet.
 
 - **Reply-threading revisit (planned).** Revisit reply threading against real conversations: what counts as a reply, guess branches, and topic linking. Deferred in early December 2026; due another look in mid-December. Tracked as issue #3.
-- **Device and live-account verification, then a first release (planned).** The Android app's identity setup, live core I/O, quoted-reply sending and restart/network behavior are source-complete but unverified on a device or a real account. Run them, then cut a first signed release. Nothing released yet. Tracked as issue #4.
+- **Device and live-account verification, then a first release (planned).** The Android app's identity setup, live core I/O, quoted-reply sending and restart/network behavior are source-complete but unverified on a device or a real account. Run them, then cut a first signed release. No release yet: v0.3.2 is a signed test APK on a pre-release page, not a release. Tracked as issue #4.
 - **Thread-reading pill (idea).** Reading a long thread is a pausable session. While a long thread is open or paused mid-read, show an Android 16 Live Update (promoted ongoing notification): the thread's topic as the status-bar chip, with one action that jumps back to where you stopped. It clears when you leave the thread and never nags about unread threads. Below Android 16 it degrades to the normal ongoing notification. Background: [Continue Reading pill](https://vanipy.com/kaji/continue-reading-pill/). Nothing built. Tracked as issue #5.
 - **A thread you can see you are inside (planned).** Opening a thread shows a crumb back to the list and the message it answers, but nothing that names the topic, and a message seen outside its branch carries no sign that it answers an earlier one. A message that arrives without a quote starts a new top-level topic, so a reply that was sent flat looks the same as a deliberate new topic. Give the open thread a header naming it, and mark each message that answers an earlier one wherever it is seen outside its branch. Nothing built. Tracked as issue #6.
 - **A message nested under the wrong topic (planned).** He reports that threads sometimes merge incorrectly, so a message ends up nested under a conversation it does not answer. The tree already records where each edge came from: a quote the sender chose is real, while `transport` (only In-Reply-To, which the core fills with the last message when nothing is quoted) and `guess` (a gap of ten minutes or less) are inferences, used only when grouping is on and drawn dashed. Those two are where a wrong merge can come from, and the tree counts them per kind. This is narrower than the reply-threading revisit above: that one decides what counts as a reply, this one is about an inferred edge being shown as a real one. Open: whether grouping keeps the inferred edges and marks them, or drops them and lets a reply sent flat start its own topic; what happens to a message already nested wrongly; and whether the thread header above is where the edge kind is shown. Nothing built. Tracked as issue #1.
