@@ -32,4 +32,50 @@ jobs:
       - uses: gradle/actions/setup-gradle@48b5f213c81028ace310571dc5ec0fbbca0b2947 # v4
         with: { gradle-version: "8.7" }
       - run: sh tools/fetch_core.sh
-      - run: cd android && gradle --no-daemon testDebugUnitTest assembleDebug
+      - run: cd android && gradle --no-daemon testDebugUnitTest jacocoTestReport assembleDebug
+      # The number, printed, before anything is written to raise it. Per file, because a
+      # total lets one uncovered file hide behind another that improved.
+      - name: Coverage by class
+        if: always()
+        run: |
+          python3 - <<'SUMMARY'
+          import xml.etree.ElementTree as ET
+
+          report = "android/app/build/reports/jacoco/jacocoTestReport/jacocoTestReport.xml"
+          root = ET.parse(report).getroot()
+          rows = []
+          for cls in root.iter("class"):
+              counters = {
+                  c.get("type"): (int(c.get("missed") or 0), int(c.get("covered") or 0))
+                  for c in cls
+              }
+              if not counters:
+                  continue
+              line = counters.get("LINE", (0, 0))
+              branch = counters.get("BRANCH", (0, 0))
+              total = line[0] + line[1]
+              rows.append(
+                  (
+                      cls.get("name", "").split("/")[-1],
+                      100.0 * line[1] / total if total else 100.0,
+                      100.0 * branch[1] / (branch[0] + branch[1]) if sum(branch) else 100.0,
+                      line[0],
+                  )
+              )
+          rows.sort()
+          print(f"{'class':<40}{'line %':>8}{'branch %':>10}{'missed':>8}")
+          for name, lp, bp, missed in rows:
+              print(f"{name:<40}{lp:>8.1f}{bp:>10.1f}{missed:>8}")
+          for c in root:
+              if c.tag == "counter" and c.get("type") in ("LINE", "BRANCH"):
+                  missed = int(c.get("missed") or 0)
+                  covered = int(c.get("covered") or 0)
+                  print(f"{c.get('type').lower():<9}{covered}/{missed + covered} = {100.0 * covered / (missed + covered):.2f}%")
+          print()
+          print("missed lines, by file:")
+          for pkg in root.iter("package"):
+              for sf in pkg.iter("sourcefile"):
+                  missed = [l.get("nr") for l in sf.iter("line") if int(l.get("mi") or 0) > 0]
+                  if missed:
+                      print(f"  {sf.get('name')}: {', '.join(missed)}")
+          SUMMARY
