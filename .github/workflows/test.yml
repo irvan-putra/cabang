@@ -79,3 +79,18 @@ jobs:
                   if missed:
                       print(f"  {sf.get('name')}: {', '.join(missed)}")
           SUMMARY
+      # The ratchet, not a fixed number: see tools/coverage-ratchet.py for why. Every file's
+      # covered lines are recorded in tools/coverage-baseline.json; a run fails when any file
+      # drops below its record, when any file sits at zero, and when the report is ABOVE the
+      # record, so the baseline has to be raised in the same change. The end state is 1.0, and
+      # nothing is excluded to get there.
+      - name: Coverage ratchet
+        if: always()
+        run: python3 tools/coverage-ratchet.py
+      # The report itself, so the recorded baseline is generated from a real one instead of
+      # typed in, and so a number that moves can be looked at rather than argued about.
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: jacoco-report
+          path: android/app/build/reports/jacoco/jacocoTestReport/

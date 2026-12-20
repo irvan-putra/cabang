@@ -80,10 +80,12 @@ public class MainActivityBridgeTest {
         WithRecordingCore a = c.get();
         WebView w = webOf(a);
         call(host(w), "refresh", new Class<?>[0]);
-        waitFor(() -> a.core.snapshots.get() == 1);
-        ShadowLooper.idleMainLooper();
+        // Wait for what the page would see, not for the core counter: the answer travels from the
+        // core thread to the UI thread, and a test that stops at the counter reads the page before
+        // the answer has been posted to it. That race is what made this test fail in CI after
+        // passing twice.
+        String js = waitForJs(w);
         assertEquals(1, a.core.snapshots.get());
-        String js = Shadows.shadowOf(w).getLastEvaluatedJavascript();
         assertNotNull("the page was never given the snapshot", js);
         assertTrue(js, js.startsWith("window.cabangLoad("));
     }
@@ -92,10 +94,9 @@ public class MainActivityBridgeTest {
         WithRecordingCore a = Robolectric.buildActivity(WithRecordingCore.class).create().get();
         WebView w = webOf(a);
         call(host(w), "loadChat", new Class<?>[]{int.class, int.class, int.class}, 0, 7, 25);
-        waitFor(() -> a.core.chats.get() == 1);
+        String js = waitForJs(w);
         assertEquals(1, a.core.chats.get());
-        ShadowLooper.idleMainLooper();
-        assertTrue(Shadows.shadowOf(w).getLastEvaluatedJavascript().startsWith("window.cabangChat("));
+        assertTrue(js, js.startsWith("window.cabangChat("));
     }
 
     @Test public void aReplyFromThePageReachesTheCore() throws Exception {
@@ -137,6 +138,17 @@ public class MainActivityBridgeTest {
         assertTrue(js, js.startsWith("window.cabangBackup("));
         assertTrue("a failed copy must not be reported as saved: " + js, js.contains("error"));
         assertFalse(js, js.contains("ok"));
+    }
+
+    /** Waits for the app to send something to the page, and returns it. */
+    private static String waitForJs(WebView w) throws InterruptedException {
+        for (int i = 0; i < 250; i++) {
+            ShadowLooper.idleMainLooper();
+            String js = Shadows.shadowOf(w).getLastEvaluatedJavascript();
+            if (js != null) return js;
+            Thread.sleep(20);
+        }
+        return Shadows.shadowOf(w).getLastEvaluatedJavascript();
     }
 
     private interface Condition { boolean holds(); }
