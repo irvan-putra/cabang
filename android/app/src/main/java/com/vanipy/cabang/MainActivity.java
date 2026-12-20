@@ -42,7 +42,7 @@ public class MainActivity extends Activity {
         s.setAllowContentAccess(false);
         s.setDomStorageEnabled(true);   // link overlay is saved in this app only (ids, no message text)
         s.setBlockNetworkLoads(true);
-        bridge = new Bridge(new PythonCore(), js -> runOnUiThread(() -> { if (web != null) web.evaluateJavascript(js, null); }));
+        bridge = new Bridge(newCore(), js -> runOnUiThread(() -> { if (web != null) web.evaluateJavascript(js, null); }));
         web.addJavascriptInterface(new Host(), "CabangHost");
         s.setSupportMultipleWindows(false);
         s.setJavaScriptCanOpenWindowsAutomatically(false);
@@ -70,6 +70,12 @@ public class MainActivity extends Activity {
         setContentView(web);
         web.loadUrl("file:///android_asset/index.html");
     }
+
+    /**
+     * The core the bridge talks to. The one place the Python side is chosen, so a test that cannot
+     * start the Python runtime can supply a core of its own instead of reaching around the Activity.
+     */
+    Bridge.Core newCore() { return new PythonCore(); }
 
     /** Python side. Created lazily on the bridge thread; owns the accounts dir inside this app. */
     private class PythonCore implements Bridge.Core {

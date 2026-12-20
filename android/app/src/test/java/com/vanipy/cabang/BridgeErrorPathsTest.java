@@ -87,6 +87,30 @@ public class BridgeErrorPathsTest {
         assertTrue(js, js.contains("relay unreachable"));
     }
 
+    @Test public void onlyOneIdentityIsCreatedAtATime() throws Exception {
+        // A second tap while the first create is still talking to the relay must be refused, not
+        // queued: two identities on one device is not something the person asked for.
+        CountDownLatch inside = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        java.util.concurrent.atomic.AtomicInteger calls = new java.util.concurrent.atomic.AtomicInteger();
+        Bridge.Core slow = new WritingCore() {
+            @Override public void createIdentity() {
+                calls.incrementAndGet();
+                inside.countDown();
+                try { release.await(5, TimeUnit.SECONDS); }
+                catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+            }
+        };
+        Collected c = new Collected();
+        Bridge b = new Bridge(slow, c.sink);
+        assertTrue(b.createIdentity());
+        assertTrue(inside.await(5, TimeUnit.SECONDS));
+        assertFalse("a second create while one is running must be refused", b.createIdentity());
+        assertEquals(1, calls.get());
+        release.countDown();
+        assertTrue(c.done.await(5, TimeUnit.SECONDS));
+    }
+
     @Test public void aBackupWhoseDestinationWillNotOpenIsNotReportedAsSaved() throws Exception {
         Collected c = new Collected();
         Bridge b = new Bridge(new WritingCore(), c.sink);
