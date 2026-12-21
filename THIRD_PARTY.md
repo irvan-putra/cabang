@@ -17,8 +17,8 @@ Inventory source: the built v0.2.5 debug APK (lib/arm64-v8a: libchaquopy_java, l
 libcrypto/libssl (chaquopy and python variants), libsqlite3 (chaquopy and python variants), librpcsrv;
 assets/chaquopy: bootstrap, stdlib, requirements, cacert.pem). Texts are copied unchanged. CPython,
 Chaquopy and Delta Chat texts were fetched here and are byte-identical to the independently
-prepared candidates from the Intodo notice research. The librpcsrv.so in the APK has the same
-sha256 (101c7c59...257) as the one in the Intodo APK build.
+prepared candidates from the Tindak notice research. The librpcsrv.so in the APK has the same
+sha256 (101c7c59...257) as the one in the Tindak APK build.
 
 Source for the MPL components: https://github.com/chatmail/core/tree/v2.69.0 (the server binary is
 built by the Delta Chat project; Cabang does not modify it).
