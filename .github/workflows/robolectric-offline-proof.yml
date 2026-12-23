@@ -46,9 +46,11 @@ jobs:
       - name: Run all tests with no network
         working-directory: android
         run: |
-          # sudo resets HOME, so hand Gradle its user home explicitly: the warm-up filled it
-          # and the plugin marker has to be resolvable with --offline.
-          export GRADLE_USER_HOME="$HOME/.gradle"
+          # sudo resets HOME and PATH; pass Gradle's user home and setup-python's toolchain into the namespace.
+          GRADLE_USER_HOME="$HOME/.gradle"
+          BUILD_PATH="$PATH"
+          BUILD_PYTHON_ROOT="${Python3_ROOT_DIR:-}"
+          BUILD_LD_LIBRARY_PATH="${LD_LIBRARY_PATH:-}"
           if sudo -n unshare -n true 2>/dev/null; then
             echo "network namespace: sudo unshare -n"
             NET="sudo -E unshare -n"
@@ -61,7 +63,7 @@ jobs:
           fi
           # Inside a network namespace the only interface is loopback, which has to be brought
           # up for Gradle to bind its daemon socket. Nothing routes out.
-          $NET sh -c 'ip link set lo up 2>/dev/null; echo "interfaces:"; cat /proc/net/dev; /tmp/gradle-8.7/bin/gradle --no-daemon --offline -g "$GRADLE_USER_HOME" -ProbolectricBundleDir=build/robolectric-bundle :app:testDebugUnitTest'
+          $NET sh -c 'export PATH="$1"; export Python3_ROOT_DIR="$2"; export LD_LIBRARY_PATH="$3"; export GRADLE_USER_HOME="$4"; ip link set lo up 2>/dev/null; echo "interfaces:"; cat /proc/net/dev; python3 --version; /tmp/gradle-8.7/bin/gradle --no-daemon --offline -g "$GRADLE_USER_HOME" -ProbolectricBundleDir=build/robolectric-bundle :app:testDebugUnitTest' _ "$BUILD_PATH" "$BUILD_PYTHON_ROOT" "$BUILD_LD_LIBRARY_PATH" "$GRADLE_USER_HOME"
       - name: Summarise the test results
         run: |
           grep -h -o 'tests="[0-9]*" skipped="[0-9]*" failures="[0-9]*" errors="[0-9]*"' \
