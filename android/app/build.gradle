@@ -1,7 +1,7 @@
 plugins { id 'com.android.application'; id 'com.chaquo.python'; id 'jacoco' }
 
 // Same JaCoCo release as bidik and denyut, so a number here means the same thing there.
-jacoco { toolVersion = '0.8.12' }
+jacoco { toolVersion = '0.8.16' }
 
 android {
     testOptions {
