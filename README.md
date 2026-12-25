@@ -2,7 +2,7 @@
 
 Threaded (indented, collapsible) view for Delta Chat conversations. Prototype.
 
-License: GPL-3.0-only (see `LICENSE`). Third-party components keep their own licenses: see `THIRD_PARTY.md`.
+License: AGPL-3.0-only (see `LICENSE`). Third-party components keep their own licenses: see `THIRD_PARTY.md`.
 Status and open items: `STATUS.md`.
 
 The static browser view reads a chat export and shows reply branches like a forum thread. It does not change the imported chat, though its topic links are saved locally. The Android app is separate: its source includes a new-identity setup flow, live Delta Chat core I/O after setup, and quoted-reply sending. Those Android flows have not been run on a device or against a live account, so this checkpoint does not establish that they work at runtime.
