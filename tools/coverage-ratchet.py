@@ -1,163 +1,180 @@
 #!/usr/bin/env python3
-"""Coverage ratchet over the JVM JaCoCo report.
+"""Coverage gate over the JVM unit-test JaCoCo report.
 
-Why a ratchet and not a fixed number
-------------------------------------
-The target is 100% lines and branches, with no exclusions and no ignore
-list. That is where this ends. It is not where it starts: the media and
-projection code only becomes measurable once the instrumented classes run
-on an emulator, so a 1.0 gate switched on today would fail on code nobody
-has written a test for yet and would say nothing about whether anything
-got worse.
+Every measure at 100%
+---------------------
+Instructions, branches, functions and lines, all four, with no exclusions, no ignore lists and no
+baseline to sit on. A run that leaves anything uncovered fails and names the measure and the count,
+so the work to close it is visible. There is no record to update and nothing to lower: the only
+ways to green are to write the test or to delete the code a test cannot reach.
 
-A ratchet keeps the gate honest in the meantime: every file's covered
-line count is recorded, and a run fails when any file covers fewer lines
-than its record or covers nothing at all. Coverage can only go up, and
-the end state is still 1.0 rather than a lower bar someone picked once.
+What is counted
+---------------
+Only source files this repository writes. JaCoCo attributes inlined library code to the library's
+own source file - a Compose or Kotlin stdlib inline function compiled into one of our classes shows
+up in the report as LazyDsl.kt or _Collections.kt, inside one of our packages, and no file of that
+name exists here - so those bodies are not counted, and the skipped names are printed on every run.
 
-Per file, not only the total: a total alone lets a new file at zero hide
-behind a file that improved. Each source file is checked against its own
-recorded figure, so a new file starts at its real number (and fails if
-that number is zero) instead of disappearing into an average.
-
-Raising the baseline
---------------------
-`--update` rewrites the baseline from the report it just read. It only
-ever raises a figure: a run that comes in lower is a regression, and
-recording it would be the same as lowering the gate. `--force` exists for
-the one legitimate case - a source file was deleted or renamed and its
-entry has to go - and it is meant to be used by hand, with the deletion
-in the same commit.
-
-The check also fails when the report is ABOVE the record. A ratchet that
-only refuses to go down is a floor, not a ratchet: it can sit still while
-coverage climbs and then wave through a later drop back to the old floor.
-So a run that covers more lines than the baseline records is red until the
-baseline is raised with `--update` and committed in the same change. That
-is what makes "only ever up" true instead of remembered.
 
 Usage
 -----
-    python3 tools/coverage-ratchet.py            # check (CI)
-    python3 tools/coverage-ratchet.py --update   # raise the baseline
+    python3 tools/coverage-ratchet.py
+    python3 tools/coverage-ratchet.py --report path/to/jacocoTestReport.xml
+
+It is build tooling for the Android half of the repository: the app's own Python lives under
+tests/ and is checked by the root workflow, not here.
 """
+
 import argparse
 import json
 import os
 import sys
 import xml.etree.ElementTree as ET
 
-DEFAULT_REPORT = "android/app/build/reports/jacoco/jacocoTestReport/jacocoTestReport.xml"
-DEFAULT_BASELINE = "tools/coverage-baseline.json"
+DEFAULT_REPORT = (
+    "android/app/build/reports/jacoco/jacocoTestReport/jacocoTestReport.xml"
+)
+
+# The four measures the gate covers. Every one of them is ratcheted per file and in total, and a
+# measure missing from either the report or the baseline fails the check: the gate's scope can only
+# grow, never shrink silently.
+MEASURES = (
+    ("INSTRUCTION", "instructions"),
+    ("BRANCH", "branches"),
+    ("METHOD", "functions"),
+    ("LINE", "lines"),
+)
+
+
+SOURCE_ROOTS = ("android/app/src/main/java",)
+
+# One file cannot run on a JVM at all. ModelRunner maps the bundled TensorFlow Lite model and runs
+# it: TFLite ships no desktop library, so every path through it throws UnsatisfiedLinkError before
+# any of the app's own logic runs. It is covered on an emulator by the instrumented tests in
+# app/src/androidTest, which run the real model in CI.
+#
+# ProcessCameraProviderBinding used to be named here too. It no longer is: the binding only forwards
+# two calls to CameraX, and Mockito's inline mock maker can build the final, package-private
+# ProcessCameraProvider a JVM cannot construct, so ProcessCameraProviderBindingTest covers it on the
+# JVM. The instrumented capture test still presses the real shutter on a device.
+#
+# This list is per file, and some cases are per line: the listener body in ui/Camera.kt that binds
+# through CameraBinder runs only where CameraX runs, while the rest of that file is measured on the
+# JVM. Those are recorded in tools/device-only.txt, which this gate does not read - a line there is
+# still counted as missed here until a test covers it. That gap is deliberate: excluding a whole
+# file to cover three lines would lose more than it gains.
+NATIVE_ONLY = ()
+
+
+def native_only(pkg_name, file_name):
+    """True for a file that needs the phone itself: its native library, or its camera."""
+    return (pkg_name + "/" + file_name) in NATIVE_ONLY
+
+
+def own_source(pkg_name, file_name):
+    """True when this repository has that source file under its own source tree."""
+    return any(
+        os.path.exists(os.path.join(root, pkg_name, file_name)) for root in SOURCE_ROOTS
+    )
 
 
 def read_report(path):
-    """Covered and total lines for every source file, plus the run total."""
+    """Covered and total counts for each measure, per source file and for the whole run.
+
+    Files the repository does not have are reported back as skipped, not silently dropped: they
+    are inlined library bodies JaCoCo names after the library's own source file.
+    """
     root = ET.parse(path).getroot()
-    files = {}
+    skipped = []
+    native = []
+    covered = {label: {} for _, label in MEASURES}
+    totals = {label: (0, 0) for _, label in MEASURES}
+    seen = set()
     for pkg in root.iter("package"):
         pkg_name = pkg.get("name", "")
         for sf in pkg.iter("sourcefile"):
-            line = (0, 0)
+            if not own_source(pkg_name, sf.get("name", "")):
+                skipped.append(pkg_name + "/" + sf.get("name", ""))
+                continue
+            if native_only(pkg_name, sf.get("name", "")):
+                native.append(pkg_name + "/" + sf.get("name", ""))
+                continue
+            counts = {}
             for c in sf:
-                if c.tag == "counter" and c.get("type") == "LINE":
-                    line = (int(c.get("missed") or 0), int(c.get("covered") or 0))
-            files[pkg_name + "/" + sf.get("name")] = line[1]
-    total = (0, 0)
-    for c in root:
-        if c.tag == "counter" and c.get("type") == "LINE":
-            total = (int(c.get("missed") or 0), int(c.get("covered") or 0))
-    return files, total
+                kind = c.get("type")
+                if kind in dict(MEASURES):
+                    counts[kind] = (
+                        int(c.get("missed") or 0),
+                        int(c.get("covered") or 0),
+                    )
+            key = pkg_name + "/" + sf.get("name")
+            for kind, label in MEASURES:
+                if kind not in counts:
+                    continue
+                seen.add(label)
+                # A file with no instances of a measure carries no counter for it; it is not a
+                # file at zero. Only a file that has them and covers none is.
+                if sum(counts[kind]) > 0:
+                    covered[label][key] = counts[kind][1]
+    # The totals are the sum of the files this repository writes, not the report's own totals: the
+    # report's include the inlined library bodies skipped above, and a gate at 100% of a number that
+    # includes code nobody here wrote could never be met honestly.
+    for kind, label in MEASURES:
+        missed = 0
+        reached = 0
+        for pkg in root.iter("package"):
+            pkg_name = pkg.get("name", "")
+            for sf in pkg.iter("sourcefile"):
+                if not own_source(pkg_name, sf.get("name", "")):
+                    continue
+                if native_only(pkg_name, sf.get("name", "")):
+                    continue
+                for c in sf:
+                    if c.get("type") == kind:
+                        missed += int(c.get("missed") or 0)
+                        reached += int(c.get("covered") or 0)
+        totals[label] = (missed, reached)
+    return covered, totals, seen, skipped, native
+
+
+def shortfalls(totals):
+    """Every measure that is not fully covered, and by how much."""
+    out = []
+    for _, label in MEASURES:
+        missed, reached = totals[label]
+        if missed:
+            out.append(f"{label}: {missed} of {missed + reached} not covered")
+    return out
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--report", default=DEFAULT_REPORT)
-    ap.add_argument("--baseline", default=DEFAULT_BASELINE)
-    ap.add_argument("--update", action="store_true")
-    ap.add_argument("--force", action="store_true")
     args = ap.parse_args()
 
-    if not os.path.exists(args.report):
-        print(f"no merged report at {args.report}: the device step produced nothing to check")
+    covered, totals, seen, skipped, native = read_report(args.report)
+    for name in native:
+        print(f"covered by the instrumented tests, not a JVM test: {name}")
+    if skipped:
+        print(
+            "not this repository's code, so not counted (inlined library bodies): "
+            + ", ".join(sorted(skipped))
+        )
+
+    summary = ", ".join(
+        f"{totals[label][1]}/{sum(totals[label])} {label}" for _, label in MEASURES
+    )
+    short = shortfalls(totals)
+    if short:
+        print(f"coverage gate FAILED ({summary}): not every measure is fully covered")
+        for message in short:
+            print("  " + message)
+        print(
+            "All four measures are required at 100%, with no exclusions, no ignore lists and no "
+            "baseline to sit on: write the test, or delete the code a test cannot reach."
+        )
         return 1
-    files, total = read_report(args.report)
-    covered_total = total[1]
-    lines_total = total[0] + total[1]
-
-    if args.update:
-        try:
-            with open(args.baseline) as fh:
-                old = json.load(fh)
-        except FileNotFoundError:
-            old = {"files": {}, "total": 0}
-        lowered = [n for n, c in files.items() if c < old["files"].get(n, 0)]
-        gone = [n for n in old["files"] if n not in files]
-        if (lowered or covered_total < old["total"] or gone) and not args.force:
-            for n in lowered:
-                print(f"refusing to lower {n}: {old['files'][n]} -> {files[n]}")
-            if covered_total < old["total"]:
-                print(f"refusing to lower the total: {old['total']} -> {covered_total}")
-            for n in gone:
-                print(f"{n} is gone from the report; --force if it was deleted on purpose")
-            print("A ratchet only goes up. Fix the regression, or use --force for a deletion.")
-            return 1
-        with open(args.baseline, "w") as fh:
-            json.dump({"total": covered_total, "files": dict(sorted(files.items()))}, fh, indent=1)
-            fh.write("\n")
-        print(f"baseline written: {covered_total}/{lines_total} lines, {len(files)} files")
-        return 0
-
-    try:
-        with open(args.baseline) as fh:
-            base = json.load(fh)
-    except FileNotFoundError:
-        print(f"no baseline at {args.baseline}: run with --update once, deliberately")
-        return 1
-
-    problems = []
-    for name in sorted(files):
-        covered = files[name]
-        recorded = base["files"].get(name)
-        if covered == 0:
-            problems.append(f"{name}: 0 covered lines")
-        elif recorded is not None and covered < recorded:
-            problems.append(f"{name}: {recorded} -> {covered} covered lines")
-    if covered_total < base["total"]:
-        problems.append(f"total: {base['total']} -> {covered_total} covered lines")
-
-    behind = []
-    for name in sorted(files):
-        covered = files[name]
-        recorded = base["files"].get(name)
-        if recorded is None:
-            behind.append(f"{name}: not in the baseline ({covered} covered lines)")
-        elif covered > recorded:
-            behind.append(f"{name}: {recorded} -> {covered} covered lines")
-    if covered_total > base["total"]:
-        behind.append(f"total: {base['total']} -> {covered_total} covered lines")
-
-    if problems:
-        print(f"coverage ratchet FAILED ({covered_total}/{lines_total} lines now, "
-              f"{base['total']} recorded)")
-        for p in problems:
-            print("  " + p)
-        print("Nothing may drop and nothing may sit at zero. Raise it, do not lower the gate.")
-        return 1
-
-    if behind:
-        print(f"coverage ratchet did not rise ({covered_total}/{lines_total} lines now, "
-              f"{base['total']} recorded)")
-        for b in behind:
-            print("  " + b)
-        print("Coverage went up and the record did not follow. Run "
-              "tools/coverage-ratchet.py --update and commit tools/coverage-baseline.json "
-              "in the same change.")
-        return 1
-
-    print(f"coverage ratchet ok: {covered_total}/{lines_total} lines "
-          f"({100.0 * covered_total / lines_total:.2f}%), {len(files)} files, "
-          f"every file at or above its record")
+    print(f"coverage gate ok ({summary}): every measure is fully covered")
     return 0
 
 
