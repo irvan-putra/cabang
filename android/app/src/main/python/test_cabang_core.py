@@ -79,8 +79,23 @@ class EventGapTest(unittest.TestCase):
         self.assertNotIn("EventType", inspect.getsource(r))   # Rpc layer passes raw dicts
 
 
-@unittest.skipUnless(shutil.which("deltachat-rpc-server"), "needs deltachat-rpc-server on PATH")
 class SyntheticProfile(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        """Fail when the server is missing, rather than skipping.
+
+        The server is the thing under test here. A skip reported a suite that did not run as one
+        that passed. ci/requirements.txt already pins the x86_64 wheel of the same core version,
+        so a machine that installed the requirements has the binary; one that does not has not
+        run these tests and must say so.
+        """
+        if shutil.which("deltachat-rpc-server") is None:
+            raise AssertionError(
+                "deltachat-rpc-server is not on PATH: these tests drive a real core, so without "
+                "it nothing here has been tested. Install ci/requirements.txt, which pins the x86_64 "
+                "wheel of this core version."
+            )
+
     """Real 2.69.0 server, empty temp profile, no network, no account setup."""
     def test_snapshot_of_unconfigured_profile(self):
         from deltachat_rpc_client import DeltaChat
