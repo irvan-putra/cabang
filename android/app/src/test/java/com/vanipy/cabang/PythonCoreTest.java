@@ -58,9 +58,13 @@ public class PythonCoreTest {
     }
 
     @Test public void exportBackupPassesAccountDirectoryAndCodeInThatOrder() throws Exception {
-        rt.answer = "/tmp/x/b.tar";
-        assertEquals("/tmp/x/b.tar", core.exportBackup(1, "/tmp/x", "abcd-ef01"));
-        assertEquals("export_backup|1|/tmp/x|abcd-ef01", rt.calls.get(0));
+        // The directory comes from the machine, not from this file: a hardcoded
+        // /tmp path passes here and fails on an isolated CI network (#10).
+        String dir = System.getProperty("java.io.tmpdir") + "/cabang-backup";
+        String archive = dir + "/b.tar";
+        rt.answer = archive;
+        assertEquals(archive, core.exportBackup(1, dir, "abcd-ef01"));
+        assertEquals("export_backup|1|" + dir + "|abcd-ef01", rt.calls.get(0));
     }
 
     @Test public void createIdentityNamesThisApp() throws Exception {
