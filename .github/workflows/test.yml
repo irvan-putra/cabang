@@ -43,7 +43,7 @@ jobs:
         run: cd android && gradle --no-daemon testDebugUnitTest assembleDebug
       - name: The JaCoCo report, whatever the tests did
         if: always()
-        run: cd android && gradle --no-daemon jacocoTestReport
+        run: cd android && gradle --no-daemon jacocoTestReport -x testDebugUnitTest
       # The number, printed, before anything is written to raise it. Per file, because a
       # total lets one uncovered file hide behind another that improved.
       - name: Coverage by class
