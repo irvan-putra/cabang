@@ -89,6 +89,8 @@ Planned, not built yet.
 - **Topics you can rename, merge and move a message into (planned).** A topic has no name of its own: lists label it with the sender and the first 40 characters of the message that started it, so two topics on the same subject carry the same label, and a message that landed in the wrong topic cannot be moved. Merging exists already, in the overlay rather than in the tree: a link between two topics groups them in the Links panel, and every change can be undone (`overlay.js` `addLink`/`groups`/`undo`). What remains is a name you set and a way to move a message into a topic, both in the link layer, saved under the account's identity hash with no message text, reply edges unchanged, every change undoable. Tracked as issue #7.
 - **Unread per topic (idea).** The static export writes no read state, so a file opened in the browser cannot say what is new. The Android app reads messages from the core, which also tracks which of them are new, and drops that when it builds the list. Show a dot or a count beside a topic with unread messages, clear it when the topic is opened, and mark where the new messages start when you open a topic that changed. Unread lives only in that list: the thread-reading pill above still stays quiet about unread threads. Nothing built. Tracked as issue #8.
 
+- [#9 Coverage: measure the JVM tests first, then gate them with a ratchet that only rises](https://github.com/irvan-putra/cabang/issues/9)
+
 ## Related projects
 
 - [Denyut](https://github.com/irvan-putra/denyut): a DeltaChat personal assistant bot with an Android app.
