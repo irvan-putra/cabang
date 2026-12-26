@@ -1,0 +1,21 @@
+{
+ "started": "2026-12-26",
+ "points": [
+  {
+   "run_id": "51950897620",
+   "run_at": "2026-12-26T13:09:28Z",
+   "statements": 90.98,
+   "statements_covered": 1341,
+   "statements_total": 1474,
+   "branches": 80.0,
+   "branches_covered": 120,
+   "branches_total": 150,
+   "functions": 89.47,
+   "functions_covered": 51,
+   "functions_total": 57,
+   "lines": 91.84,
+   "lines_covered": 180,
+   "lines_total": 196
+  }
+ ]
+}
