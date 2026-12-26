@@ -25,6 +25,13 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - name: Cache the pinned bombadil binary
+        # tools/bombadil_check.mjs names the version and its digest; the key follows that file, so a
+        # bump fetches the new build and a run that did not bump reuses the one it has.
+        uses: actions/cache@v4
+        with:
+          path: .tools/bin
+          key: bombadil-${{ runner.os }}-${{ hashFiles('tools/bombadil_check.mjs') }}
       - name: Assemble site (copies of the static viewer, Android assets untouched)
         run: |
           mkdir -p _site
