@@ -15,9 +15,6 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
-import com.chaquo.python.PyObject;
-import com.chaquo.python.Python;
-import com.chaquo.python.android.AndroidPlatform;
 
 import java.io.File;
 
@@ -75,29 +72,7 @@ public class MainActivity extends Activity {
      * The core the bridge talks to. The one place the Python side is chosen, so a test that cannot
      * start the Python runtime can supply a core of its own instead of reaching around the Activity.
      */
-    Bridge.Core newCore() { return new PythonCore(); }
-
-    /** Python side. Created lazily on the bridge thread; owns the accounts dir inside this app. */
-    private class PythonCore implements Bridge.Core {
-        private PyObject core, rpc;
-        private synchronized PyObject core() {
-            if (core == null) {
-                if (!Python.isStarted()) Python.start(new AndroidPlatform(MainActivity.this));
-                core = Python.getInstance().getModule("cabang_core");
-                File dir = new File(getFilesDir(), "accounts");
-                String server = new File(getApplicationInfo().nativeLibraryDir, "librpcsrv.so").getPath();
-                rpc = core.callAttr("open_rpc", dir.getPath(), server);
-                try { core.callAttr("start_configured_io", rpc); } catch (Exception ignored) { }
-            }
-            return core;
-        }
-        public String chatJson(int a, int c, int n) { return core().callAttr("chat_json", rpc, a, c, n).toString(); }
-        public String snapshotJson() { return core().callAttr("snapshot_json", rpc).toString(); }
-        public void sendReply(int a, int c, int q, String t) { core().callAttr("send_reply", rpc, a, c, q, t); }
-        public String exportBackup(int a, String dir, String code) { return core().callAttr("export_backup", rpc, a, dir, code).toString(); }
-        public void createIdentity() { core().callAttr("create_identity", rpc, "Cabang"); }
-        public synchronized void close() { if (core != null && rpc != null) { core.callAttr("close_rpc", rpc); rpc = null; } }
-    }
+    Bridge.Core newCore() { return new PythonCore(new PythonCore.ChaquopyRuntime(this)); }
 
     /** Only plain file:///android_asset/<name> paths; no "..", no encoded separators, no query or fragment tricks. */
     static boolean isBundledAsset(Uri u) {
