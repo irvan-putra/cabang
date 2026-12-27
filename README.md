@@ -97,6 +97,7 @@ Planned, not built yet.
   issue #11.
 
 - [#9 Coverage: measure the JVM tests first, then gate them with a ratchet that only rises](https://github.com/irvan-putra/cabang/issues/9)
+- [#12 Mutation testing: mutmut, the gate and the first measurement](https://github.com/irvan-putra/cabang/issues/12)
 
 ## Related projects
 
