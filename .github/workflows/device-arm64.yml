@@ -4,6 +4,12 @@ name: device (arm64)
 # Delta Chat core is published for Android arm64 only (PyPI has no android x86_64 wheel for any
 # release, checked for 2.69.0 through 2.72.0). So this job runs on an arm64 runner with an arm64
 # emulator, which is also why it is a separate, manual job rather than part of test.yml.
+#
+# The runner is ubuntu-24.04-arm, the arm64 Linux image GitHub hosts for public repositories at no
+# cost. It was macos-14 until 28 December 2026: a Mac was the only arm64 host on offer then, and
+# macOS is a platform this repository publishes for but does not use. Whether an arm64 Android
+# emulator starts on the Linux image is not something to assume - the KVM step below fails the job
+# rather than running it without acceleration, so the run says which it was.
 on:
   workflow_dispatch:
 
@@ -12,7 +18,7 @@ permissions:
 
 jobs:
   android-device-arm64:
-    runs-on: macos-14
+    runs-on: ubuntu-24.04-arm
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -24,6 +30,15 @@ jobs:
       - uses: gradle/actions/setup-gradle@48b5f213c81028ace310571dc5ec0fbbca0b2947 # v4
         with: { gradle-version: "8.7" }
       - run: sh tools/fetch_core.sh
+      - name: Enable KVM (hardware acceleration) or stop
+        # No silent TCG run: an emulator without acceleration is not a device test worth the
+        # name, and the failure would look like an app bug.
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+          test -w /dev/kvm || { echo 'KVM unavailable to this runner; refusing a silent TCG run' >&2; exit 1; }
       - name: Say what this runner is
         run: |
           uname -m
