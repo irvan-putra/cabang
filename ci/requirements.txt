@@ -1,8 +1,8 @@
 # x86_64 and aarch64: the same pin serves the Linux runners of both architectures, and pip
 # refuses a wheel whose digest is not one of these. The aarch64 digest is PyPI's own for
-# deltachat_rpc_server-2.69.0-py3-none-manylinux_2_17_aarch64.
-deltachat-rpc-client==2.69.0 \
-    --hash=sha256:c9fe9d66822660b70251aa93f0f35acfe4c2000b83b6e150c2b0d66ce5e46dbd
-deltachat-rpc-server==2.69.0 \
-    --hash=sha256:682c275e34ce3def2a17069225d667d2fde368d4c774eb3d51c8c2d952fef6ac \
-    --hash=sha256:262d107d4108d1847fe3a73eb59bb0b8ca84d501e40bcb7c1363ef649a89ba11
+# deltachat_rpc_server-2.70.0-py3-none-manylinux_2_17_aarch64.
+deltachat-rpc-client==2.70.0 \
+    --hash=sha256:91cac664f6ff8a5e0ce3d7ab421488852abc7aafd9283f60a025a313dc1c41b4
+deltachat-rpc-server==2.70.0 \
+    --hash=sha256:45bd372cb237330c12a79660632e85d3c63333efdd0b72405e4049aa548b04ca \
+    --hash=sha256:73ceb8f57b206c8dd71103356470bd891ef3df99028be6da144f46785b2c68c5
