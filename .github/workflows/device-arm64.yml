@@ -5,12 +5,16 @@ name: device (arm64)
 # release, checked for 2.69.0 through 2.72.0). So this job runs on an arm64 runner with an arm64
 # emulator, which is also why it is a separate, manual job rather than part of test.yml.
 #
-# The runner is macos-14, because a Mac is the only arm64 host GitHub gives an accelerated
+# The runner is macos-latest, because a Mac is the only arm64 host GitHub gives an accelerated
 # emulator to. The arm64 Linux runner (ubuntu-24.04-arm) was tried on 28 December 2026 and has no
 # KVM: the enable step failed and the emulator never started. So this job stays where the
 # acceleration is, it stays manual, and it is continue-on-error - a red macOS result is visible on
 # the job and cannot fail a run or hold a publish (Irvan, 28 December 2026: macOS is a platform he
 # publishes for but does not use). arm64-native.yml is the half that runs on every push.
+#
+# macos-latest, not macos-14: every run that asked for macos-14 was answered with "The
+# configuration 'macos-14-arm64-us-default' is not supported", while macos-latest jobs on this
+# account did acquire runners.
 on:
   workflow_dispatch:
 
@@ -19,7 +23,7 @@ permissions:
 
 jobs:
   android-device-arm64:
-    runs-on: macos-14
+    runs-on: macos-latest
     continue-on-error: true
     timeout-minutes: 40
     steps:
