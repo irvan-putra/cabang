@@ -1,0 +1,66 @@
+name: arm64 native
+
+# The arm64 coverage that is always available.
+#
+# The instrumented route (device-arm64.yml) needs an accelerated arm64 emulator, which only a
+# macOS runner provides, so it is manual and non-blocking. This one needs no emulator: it runs
+# on GitHub's arm64 Linux runner - free for public repositories - installs the same pinned core
+# and client the app uses, proves the core binary executes on aarch64, and runs the Python side
+# of the app natively there.
+#
+# What it does not cover: Chaquopy startup inside Android, the native library loaded by the APK,
+# and the instrumented tests. Those need the emulator. This job is the arm64 half that a push
+# can always run; it is not a substitute for the device route, and it does not claim to be.
+on:
+  push:
+    branches: [main]
+    # The record steps write coverage-history.json back to main. That is not a code change and
+    # does not need an arm64 run.
+    paths-ignore:
+      - coverage-history.json
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  native:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with: { python-version: "3.12" }
+      - name: This job is for arm64, and says so before it runs anything
+        # A green arm64 run from an x86_64 runner would be worse than a red one: the guard is the
+        # first thing that runs.
+        run: |
+          set -euo pipefail
+          arch=$(python -c 'import platform; print(platform.machine())')
+          echo "runner architecture: $arch"
+          test "$arch" = "aarch64" || { echo "this job is for arm64, and this runner is $arch" >&2; exit 1; }
+      - name: Install the pinned core and client
+        run: "pip install --require-hashes --only-binary=:all: -r ci/requirements.txt"
+      - name: The core binary runs natively here
+        # Not a build: the core is a published wheel, and this proves the aarch64 build of it
+        # executes on this runner rather than failing with an exec-format error.
+        run: |
+          set -euo pipefail
+          bin=$(python - <<'PY'
+          import glob, os, sysconfig
+          roots = {sysconfig.get_paths()["purelib"], sysconfig.get_paths()["platlib"]}
+          hits = [h for root in roots for h in glob.glob(os.path.join(root, "deltachat_rpc_server", "deltachat-rpc-server"))]
+          print(hits[0] if hits else "")
+          PY
+          )
+          test -n "$bin" || { echo "no deltachat-rpc-server in the installed wheel" >&2; exit 1; }
+          file "$bin" || true
+          "$bin" --version || "$bin" --help || { echo "the core binary did not execute" >&2; exit 1; }
+      - name: The app's Python side, natively
+        run: cd android/app/src/main/python && python -m unittest -v

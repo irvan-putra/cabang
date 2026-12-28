@@ -13,7 +13,14 @@ export, wrong-code rejection, right-code import, passphrase absent from events/s
 NOT tested: Android runtime (Chaquopy start, native server exec, WebView, SAF dialog), real account creation/traffic on a relay, backup of a configured profile, or a real sent reply.
 
 Open:
-- Never run on Android; no emulator available.
+- Never run on Android, and the arm64 routes say exactly what they cover. `arm64-native.yml` runs
+  on every push on GitHub's arm64 Linux runner: it installs the same pinned core and client, proves
+  the core binary executes on aarch64, and runs the app's Python side natively. That is arm64
+  coverage but it is not Android. The instrumented route, `device-arm64.yml`, needs an accelerated
+  arm64 emulator, which only a macOS runner provides - the arm64 Linux runner was tried on
+  28 December 2026 and has no KVM - so it is manual and non-blocking, and it is the only thing that
+  exercises Chaquopy startup, the native library and the instrumented tests. Those stay unverified
+  until that job is run green.
 - No account created anywhere; creation failure can leave a relay-side orphan the app cannot delete; a killed process can leave a local "[not set up]" account (not removed automatically).
 - Relay retention: its info page says 20 days, its privacy page says usually 4-8 weeks; no guaranteed deletion.
 - Notice texts: Rust crate closure computed from cargo tree on the tag, not matched to the shipped binary; NDK notices not fetched; crate texts not shown in-app.
