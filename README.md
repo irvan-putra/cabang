@@ -93,8 +93,7 @@ Planned, not built yet.
   noticed later. Nothing built. Tracked as issue #9.
 - **Coverage on the browser side, measured (built).** `tools/coverage.mjs` opens the synthetic demo export
   in headless Chrome, collapses and expands the tree and opens the topics panel, and prints the ranges V8
-  executed in the page's own scripts (91/182). The gate that reads the figure is not built. Tracked as
-  issue #11.
+  executed in the page's own scripts (91/182).
 
 - [#9 Coverage: measure the JVM tests first, then gate them with a ratchet that only rises](https://github.com/irvan-putra/cabang/issues/9)
 - [#12 Mutation testing: mutmut, the gate and the first measurement](https://github.com/irvan-putra/cabang/issues/12)
