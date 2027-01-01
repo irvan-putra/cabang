@@ -96,7 +96,6 @@ Planned, not built yet.
   executed in the page's own scripts (91/182).
 
 - [#9 Coverage: measure the JVM tests first, then gate them with a ratchet that only rises](https://github.com/irvan-putra/cabang/issues/9)
-- [#12 Mutation testing: mutmut, the gate and the first measurement](https://github.com/irvan-putra/cabang/issues/12)
 - **The three questions, for anything that reads threads for you (idea).** Drawing an inferred reply edge as inferred answers the second of [Yoga's three questions](https://vanipy.com/kaji/ai-subset-software-engineering/) in the UI; the other two are whether a thread should be reconstructed by a machine at all and whether the reader ends up with more or less of the conversation. Tracked as issue #14.
 
 ## Related projects
