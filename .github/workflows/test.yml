@@ -143,4 +143,4 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           test -f android/app/build/reports/jacoco/jacocoTestReport/jacocoTestReport.xml || { echo "no jacoco report found, so nothing was recorded"; exit 0; }
-          COVERAGE_ROOT="$PWD" sh ci/record-coverage.sh python3 "$RUNNER_TEMP/coverage_point.py" --jacoco android/app/build/reports/jacoco/jacocoTestReport/jacocoTestReport.xml
+          COVERAGE_ROOT="$PWD" sh ci/record-coverage.sh python3 "$RUNNER_TEMP/coverage_point.py" --jacoco android/app/build/reports/jacoco/jacocoTestReport/jacocoTestReport.xml --source-path android/app/src/main/java
