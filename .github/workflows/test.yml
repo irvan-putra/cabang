@@ -1,5 +1,8 @@
 name: test
 on: [push, pull_request]
+env:
+  # The patuh commit this repository records from. Moved by patuh\'s tools/bump_pins.py.
+  RATCHET_REF: 1ccca92805d896fe2341af0a2696f64cdcfb0d44
 permissions:
   contents: write
 jobs:
@@ -123,6 +126,12 @@ jobs:
         with:
           name: jacoco-report
           path: android/app/build/reports/jacoco/jacocoTestReport/
+      - name: Fetch the recorder
+        # The recorder is patuh's, fetched at RATCHET_REF and never carried in this repository, so
+        # every repository writes the same point: a scope, a source hash, the figures and the counts
+        # the page reads. A fetch that fails fails this step rather than skipping the record.
+        if: always()
+        run: sh ci/fetch-recorder.sh
       - name: Record this run's coverage in the repository
         # The history lives where the work does: each repository with a gate writes its own
         # point in its own run, and patuh reads those public files. One point per run, keyed on
@@ -134,4 +143,4 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           test -f android/app/build/reports/jacoco/jacocoTestReport/jacocoTestReport.xml || { echo "no jacoco report found, so nothing was recorded"; exit 0; }
-          sh ci/record-coverage.sh python3 tools/coverage_point.py --jacoco android/app/build/reports/jacoco/jacocoTestReport/jacocoTestReport.xml
+          COVERAGE_ROOT="$PWD" sh ci/record-coverage.sh python3 "$RUNNER_TEMP/coverage_point.py" --jacoco android/app/build/reports/jacoco/jacocoTestReport/jacocoTestReport.xml
