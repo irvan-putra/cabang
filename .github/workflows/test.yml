@@ -48,6 +48,7 @@ jobs:
             ${{ runner.os }}-robolectric-
       - run: sh tools/fetch_core.sh
       - name: Unit tests and the debug APK
+        id: tests
         run: cd android && gradle --no-daemon testDebugUnitTest assembleDebug
       - name: Keep the unit test report
         # always(): a failing test is the one whose report matters, and an upload
@@ -152,7 +153,10 @@ jobs:
         # the run id, so a re-run cannot duplicate it. always(): a repository below its gate is
         # the one whose history matters most. Not on pull_request: a PR head is a merge commit
         # in a detached checkout, so there is nothing to push to.
-        if: always() && github.event_name != 'pull_request'
+        # The tests passing is a condition of recording (patuh#76): a run whose unit tests failed
+        # measures what the failure left behind, and a point from it is a figure the ratchet then
+        # holds this repository to. The gate and the floor still run whatever happened.
+        if: always() && github.event_name != 'pull_request' && steps.tests.outcome == 'success'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
